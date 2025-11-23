@@ -1,0 +1,1 @@
+export { ObjectCatalog } from './ObjectCatalog';
