@@ -1,9 +1,10 @@
 import jwt from 'jsonwebtoken';
 import { Socket } from 'socket.io';
 
-interface AuthenticatedSocket extends Socket {
+export interface AuthenticatedSocket extends Socket {
   userId?: string;
   userRole?: string;
+  subscriptions?: Set<string>;
   handshake: any;
 }
 

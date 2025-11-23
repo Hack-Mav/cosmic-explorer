@@ -146,10 +146,10 @@ export class DataSyncScheduler {
       job.nextRun = this.getNextRunTime(job.schedule);
       
       // Fetch data from external source
-      const rawData = await this.dataFetcher.fetchData(job.source, job.objectType);
+      const rawData = await this.dataFetcher.fetchData(job.source, job.objectType as any);
       
       // Transform and validate data
-      const transformedData = await this.dataTransformer.transform(rawData, job.objectType);
+      const transformedData = await this.dataTransformer.transform(rawData, job.objectType as any);
       
       // Process each celestial object
       for (const object of transformedData) {

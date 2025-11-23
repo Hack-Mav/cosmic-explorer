@@ -1,0 +1,15 @@
+.catalog-page {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.catalog-container {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 2rem;
+}
+
+.catalog-container h2 {
+  margin-bottom: 1rem;
+}

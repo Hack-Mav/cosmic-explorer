@@ -4,7 +4,9 @@
   "description": "Real-time data streaming and WebSocket service",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx watch src/index.ts"
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
   },
   "dependencies": {
     "@cosmic-explorer/shared": "file:../../packages/shared",

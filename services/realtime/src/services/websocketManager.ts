@@ -9,12 +9,6 @@ interface ClientSubscription {
   lastUpdate: number;
 }
 
-interface AuthenticatedSocket extends Socket {
-  userId?: string;
-  userRole?: string;
-  subscriptions: Set<string>;
-}
-
 export class WebSocketManager {
   private io: Server;
   private redis: RedisManager;
@@ -42,19 +36,20 @@ export class WebSocketManager {
 
   private setupMiddleware(): void {
     // Authentication middleware
-    this.io.use(async (socket: AuthenticatedSocket, next) => {
-      await this.authenticator.authenticate(socket, next);
+    this.io.use(async (socket, next) => {
+      await this.authenticator.authenticate(socket as AuthenticatedSocket, next);
     });
 
     // Rate limiting middleware
-    this.io.use(async (socket: AuthenticatedSocket, next) => {
-      const rateLimitResult = await this.rateLimiter.isAllowed(socket);
+    this.io.use(async (socket, next) => {
+      const authSocket = socket as AuthenticatedSocket;
+      const rateLimitResult = await this.rateLimiter.isAllowed(authSocket);
       
       if (!rateLimitResult.allowed) {
         return next(new Error('Rate limit exceeded'));
       }
       
-      socket.emit('rate_limit', {
+      authSocket.emit('rate_limit', {
         remaining: rateLimitResult.remaining,
         resetTime: rateLimitResult.resetTime
       });
@@ -64,8 +59,8 @@ export class WebSocketManager {
   }
 
   private setupEventHandlers(): void {
-    this.io.on('connection', (socket: AuthenticatedSocket) => {
-      this.handleConnection(socket);
+    this.io.on('connection', (socket) => {
+      this.handleConnection(socket as AuthenticatedSocket);
     });
   }
 
@@ -109,8 +104,8 @@ export class WebSocketManager {
     // Get current subscriptions
     socket.on('get_subscriptions', () => {
       socket.emit('subscriptions', {
-        objectIds: Array.from(socket.subscriptions),
-        count: socket.subscriptions.size
+        objectIds: Array.from(socket.subscriptions || []),
+        count: socket.subscriptions?.size || 0
       });
     });
 
@@ -126,8 +121,8 @@ export class WebSocketManager {
   }
 
   private async handleSubscription(socket: AuthenticatedSocket, objectId: string): Promise<void> {
-    if (!socket.subscriptions.has(objectId)) {
-      socket.subscriptions.add(objectId);
+    if (!socket.subscriptions?.has(objectId)) {
+      socket.subscriptions?.add(objectId);
       
       // Add to object subscription mapping
       if (!this.objectSubscriptions.has(objectId)) {
@@ -147,8 +142,8 @@ export class WebSocketManager {
   }
 
   private async handleUnsubscription(socket: AuthenticatedSocket, objectId: string): Promise<void> {
-    if (socket.subscriptions.has(objectId)) {
-      socket.subscriptions.delete(objectId);
+    if (socket.subscriptions?.has(objectId)) {
+      socket.subscriptions?.delete(objectId);
       
       // Remove from object subscription mapping
       const subscribers = this.objectSubscriptions.get(objectId);
@@ -168,7 +163,7 @@ export class WebSocketManager {
     console.log(`Client disconnected: ${socket.id}`);
     
     // Clean up subscriptions
-    for (const objectId of socket.subscriptions) {
+    for (const objectId of socket.subscriptions || []) {
       const subscribers = this.objectSubscriptions.get(objectId);
       if (subscribers) {
         subscribers.delete(socket.id);
@@ -214,7 +209,7 @@ export class WebSocketManager {
 
     let totalSubscriptions = 0;
     for (const socket of this.connectedClients.values()) {
-      totalSubscriptions += socket.subscriptions.size;
+      totalSubscriptions += socket.subscriptions?.size || 0;
     }
 
     return {

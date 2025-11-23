@@ -108,7 +108,7 @@ export class DataTransformer {
     const discoveryInfo = this.transformDiscoveryInfo(rawItem.discoveryInfo);
 
     // Determine object type
-    const objectType = this.determineObjectType(rawItem.type, targetType);
+    const objectType = this.determineObjectType(targetType, rawItem.type);
 
     // Create visualization data
     const visualizationData = this.createVisualizationData(rawItem, objectType);
@@ -149,15 +149,15 @@ export class DataTransformer {
 
     const rightAscension = this.parseNumber(
       rawCoords.rightAscension || rawCoords.ra || 0
-    );
+    ) ?? 0;
 
     const declination = this.parseNumber(
       rawCoords.declination || rawCoords.dec || 0
-    );
+    ) ?? 0;
 
     const distance = this.parseNumber(
       rawCoords.distance || 0
-    );
+    ) ?? 0;
 
     return {
       rightAscension,
@@ -277,7 +277,7 @@ export class DataTransformer {
     return [];
   }
 
-  private determineObjectType(rawType?: string, targetType: ObjectType): ObjectType {
+  private determineObjectType(targetType: ObjectType, rawType?: string): ObjectType {
     if (!rawType) {
       return targetType;
     }

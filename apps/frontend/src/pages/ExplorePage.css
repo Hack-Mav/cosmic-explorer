@@ -1,0 +1,28 @@
+.explore-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 80px);
+  width: 100%;
+  overflow: hidden;
+}
+
+.viewer-section {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.time-section {
+  flex-shrink: 0;
+}
+
+.selection-info {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 1rem;
+  border-radius: 8px;
+  z-index: 1000;
+}
