@@ -1,0 +1,70 @@
+{
+  "common": {
+    "loading": "加载中...",
+    "error": "错误",
+    "close": "关闭",
+    "save": "保存",
+    "cancel": "取消",
+    "next": "下一个",
+    "previous": "上一个",
+    "finish": "完成"
+  },
+  "tour": {
+    "title": "导览",
+    "start": "开始导览",
+    "resume": "继续导览",
+    "restart": "重新开始导览",
+    "stop": "第 {{order}} 站，共 {{total}} 站",
+    "completed": "已完成",
+    "play": "播放",
+    "pause": "暂停",
+    "timeRemaining": "本站时间：",
+    "tourStops": "导览站点",
+    "difficulty": {
+      "beginner": "初级",
+      "intermediate": "中级",
+      "advanced": "高级"
+    },
+    "estimatedDuration": "预计时长：{{duration}} 分钟"
+  },
+  "education": {
+    "facts": "事实",
+    "didYouKnow": "你知道吗？",
+    "vocabulary": "词汇",
+    "learningObjectives": "学习目标",
+    "ageGroup": {
+      "children": "儿童",
+      "teens": "青少年",
+      "adults": "成人",
+      "all": "所有年龄"
+    },
+    "showMore": "显示更多",
+    "showLess": "显示更少",
+    "annotations": "注释",
+    "factSheet": "资料表"
+  },
+  "language": {
+    "select": "选择语言",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+    "zh": "中文",
+    "ja": "日本語"
+  },
+  "celestialObjects": {
+    "sun": "太阳",
+    "mercury": "水星",
+    "venus": "金星",
+    "earth": "地球",
+    "mars": "火星",
+    "jupiter": "木星",
+    "saturn": "土星",
+    "uranus": "天王星",
+    "neptune": "海王星",
+    "moon": "月球",
+    "sagittarius-a-star": "人马座A*",
+    "cygnus-x-1": "天鹅座X-1",
+    "m87-black-hole": "M87黑洞"
+  }
+}

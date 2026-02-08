@@ -1,0 +1,1 @@
+export { EducationalPanel } from './EducationalPanel';

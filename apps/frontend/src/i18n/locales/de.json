@@ -1,0 +1,70 @@
+{
+  "common": {
+    "loading": "Laden...",
+    "error": "Fehler",
+    "close": "Schließen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "next": "Weiter",
+    "previous": "Zurück",
+    "finish": "Beenden"
+  },
+  "tour": {
+    "title": "Geführte Tour",
+    "start": "Tour Starten",
+    "resume": "Tour Fortsetzen",
+    "restart": "Tour Neu Starten",
+    "stop": "Stopp {{order}} von {{total}}",
+    "completed": "Abgeschlossen",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "timeRemaining": "Zeit an diesem Stopp:",
+    "tourStops": "Tour-Stopps",
+    "difficulty": {
+      "beginner": "Anfänger",
+      "intermediate": "Fortgeschritten",
+      "advanced": "Experte"
+    },
+    "estimatedDuration": "Geschätzte Dauer: {{duration}} Min"
+  },
+  "education": {
+    "facts": "Fakten",
+    "didYouKnow": "Wussten Sie?",
+    "vocabulary": "Vokabular",
+    "learningObjectives": "Lernziele",
+    "ageGroup": {
+      "children": "Kinder",
+      "teens": "Jugendliche",
+      "adults": "Erwachsene",
+      "all": "Alle Altersgruppen"
+    },
+    "showMore": "Mehr Anzeigen",
+    "showLess": "Weniger Anzeigen",
+    "annotations": "Anmerkungen",
+    "factSheet": "Datenblatt"
+  },
+  "language": {
+    "select": "Sprache Wählen",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+    "zh": "中文",
+    "ja": "日本語"
+  },
+  "celestialObjects": {
+    "sun": "Sonne",
+    "mercury": "Merkur",
+    "venus": "Venus",
+    "earth": "Erde",
+    "mars": "Mars",
+    "jupiter": "Jupiter",
+    "saturn": "Saturn",
+    "uranus": "Uranus",
+    "neptune": "Neptun",
+    "moon": "Mond",
+    "sagittarius-a-star": "Schütze A*",
+    "cygnus-x-1": "Cygnus X-1",
+    "m87-black-hole": "M87 Schwarzes Loch"
+  }
+}

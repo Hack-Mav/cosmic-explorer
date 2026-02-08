@@ -1,0 +1,70 @@
+{
+  "common": {
+    "loading": "Cargando...",
+    "error": "Error",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "finish": "Finalizar"
+  },
+  "tour": {
+    "title": "Visita Guiada",
+    "start": "Iniciar Visita",
+    "resume": "Continuar Visita",
+    "restart": "Reiniciar Visita",
+    "stop": "Parada {{order}} de {{total}}",
+    "completed": "Completado",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "timeRemaining": "Tiempo en esta parada:",
+    "tourStops": "Paradas de la Visita",
+    "difficulty": {
+      "beginner": "Principiante",
+      "intermediate": "Intermedio",
+      "advanced": "Avanzado"
+    },
+    "estimatedDuration": "Duración Estimada: {{duration}} min"
+  },
+  "education": {
+    "facts": "Datos",
+    "didYouKnow": "¿Sabías Que?",
+    "vocabulary": "Vocabulario",
+    "learningObjectives": "Objetivos de Aprendizaje",
+    "ageGroup": {
+      "children": "Niños",
+      "teens": "Adolescentes",
+      "adults": "Adultos",
+      "all": "Todas las Edades"
+    },
+    "showMore": "Mostrar Más",
+    "showLess": "Mostrar Menos",
+    "annotations": "Anotaciones",
+    "factSheet": "Hoja de Datos"
+  },
+  "language": {
+    "select": "Seleccionar Idioma",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+    "zh": "中文",
+    "ja": "日本語"
+  },
+  "celestialObjects": {
+    "sun": "Sol",
+    "mercury": "Mercurio",
+    "venus": "Venus",
+    "earth": "Tierra",
+    "mars": "Marte",
+    "jupiter": "Júpiter",
+    "saturn": "Saturno",
+    "uranus": "Urano",
+    "neptune": "Neptuno",
+    "moon": "Luna",
+    "sagittarius-a-star": "Sagitario A*",
+    "cygnus-x-1": "Cygnus X-1",
+    "m87-black-hole": "Agujero Negro M87"
+  }
+}
