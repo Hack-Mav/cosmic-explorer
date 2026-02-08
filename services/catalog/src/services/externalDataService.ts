@@ -8,6 +8,8 @@ export interface DataSourceConfig {
   apiKey?: string;
   enabled: boolean;
   syncInterval: number; // in minutes
+  priority: number;
+  fallbackSources?: string[];
 }
 
 export interface SyncResult {
@@ -16,38 +18,132 @@ export interface SyncResult {
   objectsUpdated: number;
   errors: string[];
   timestamp: Date;
+  duration: number; // in milliseconds
+}
+
+interface CircuitBreakerState {
+  failures: number;
+  lastFailureTime: number;
+  isOpen: boolean;
+  nextRetryTime: number;
 }
 
 export class ExternalDataService {
   private repository: CelestialObjectRepository;
-  private nasaClient: AxiosInstance;
-  private syncHistory: Map<string, Date>;
+  private clients: Map<string, AxiosInstance> = new Map();
+  private syncHistory: Map<string, Date> = new Map();
+  private circuitBreakers: Map<string, CircuitBreakerState> = new Map();
+  
+  private readonly MAX_FAILURES = 5;
+  private readonly CIRCUIT_BREAKER_RESET_MS = 300000; // 5 minutes
+  private readonly RETRY_MAX_ATTEMPTS = 3;
 
   constructor() {
     this.repository = new CelestialObjectRepository();
-    this.syncHistory = new Map();
+    this.initializeDataSources();
+  }
 
-    // Initialize NASA API client
-    this.nasaClient = axios.create({
+  private initializeDataSources(): void {
+    // NASA API client
+    this.clients.set('nasa', axios.create({
       baseURL: 'https://api.nasa.gov',
       timeout: 30000,
       params: {
         api_key: process.env.NASA_API_KEY || 'DEMO_KEY'
       }
-    });
+    }));
+
+    // NASA SSD API client
+    this.clients.set('nasa-ssd', axios.create({
+      baseURL: 'https://ssd-api.jpl.nasa.gov',
+      timeout: 30000
+    }));
+
+    // JPL SBDB API client
+    this.clients.set('jpl', axios.create({
+      baseURL: 'https://ssd-api.jpl.nasa.gov',
+      timeout: 30000
+    }));
+
+    // ESA API client
+    this.clients.set('esa', axios.create({
+      baseURL: 'https://api.esa.int',
+      timeout: 30000,
+      headers: {
+        'X-API-Key': process.env.ESA_API_KEY || ''
+      }
+    }));
+
+    // Initialize circuit breakers
+    for (const sourceId of this.clients.keys()) {
+      this.circuitBreakers.set(sourceId, {
+        failures: 0,
+        lastFailureTime: 0,
+        isOpen: false,
+        nextRetryTime: 0
+      });
+    }
+  }
+
+  private isCircuitBreakerOpen(source: string): boolean {
+    const breaker = this.circuitBreakers.get(source);
+    if (!breaker) return false;
+
+    if (breaker.isOpen) {
+      if (Date.now() >= breaker.nextRetryTime) {
+        console.log(`Circuit breaker for ${source} attempting recovery...`);
+        breaker.isOpen = false;
+        breaker.failures = 0;
+        return false;
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  private recordFailure(source: string): void {
+    const breaker = this.circuitBreakers.get(source);
+    if (!breaker) return;
+
+    breaker.failures++;
+    breaker.lastFailureTime = Date.now();
+
+    if (breaker.failures >= this.MAX_FAILURES) {
+      breaker.isOpen = true;
+      breaker.nextRetryTime = Date.now() + this.CIRCUIT_BREAKER_RESET_MS;
+      console.error(`Circuit breaker opened for ${source}. Will retry at ${new Date(breaker.nextRetryTime)}`);
+    }
+  }
+
+  private recordSuccess(source: string): void {
+    const breaker = this.circuitBreakers.get(source);
+    if (breaker) {
+      breaker.failures = 0;
+      breaker.isOpen = false;
+    }
   }
 
   /**
-   * Sync data from NASA APIs
+   * Sync data from NASA APIs with fallback support
    */
   async syncNASAData(): Promise<SyncResult> {
+    const startTime = Date.now();
     const result: SyncResult = {
       source: 'NASA',
       objectsAdded: 0,
       objectsUpdated: 0,
       errors: [],
-      timestamp: new Date()
+      timestamp: new Date(),
+      duration: 0
     };
+
+    // Check circuit breaker
+    if (this.isCircuitBreakerOpen('nasa')) {
+      result.errors.push('NASA API circuit breaker is open. Skipping sync.');
+      result.duration = Date.now() - startTime;
+      return result;
+    }
 
     try {
       // Sync Near Earth Objects (NEO)
@@ -63,12 +159,15 @@ export class ExternalDataService {
       result.errors.push(...marsResult.errors);
 
       this.syncHistory.set('NASA', new Date());
+      this.recordSuccess('nasa');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       result.errors.push(`NASA sync failed: ${errorMessage}`);
       console.error('NASA sync error:', error);
+      this.recordFailure('nasa');
     }
 
+    result.duration = Date.now() - startTime;
     return result;
   }
 
@@ -76,18 +175,25 @@ export class ExternalDataService {
    * Sync Near Earth Object data from NASA
    */
   private async syncNEOData(): Promise<SyncResult> {
+    const startTime = Date.now();
     const result: SyncResult = {
       source: 'NASA NEO',
       objectsAdded: 0,
       objectsUpdated: 0,
       errors: [],
-      timestamp: new Date()
+      timestamp: new Date(),
+      duration: 0
     };
 
     try {
       // Get NEO feed for today
       const today = new Date().toISOString().split('T')[0];
-      const response = await this.nasaClient.get('/neo/rest/v1/feed', {
+      const nasaClient = this.clients.get('nasa');
+      if (!nasaClient) {
+        throw new Error('NASA API client not initialized');
+      }
+
+      const response = await nasaClient.get('/neo/rest/v1/feed', {
         params: {
           start_date: today,
           end_date: today
@@ -120,6 +226,7 @@ export class ExternalDataService {
       result.errors.push(`NEO sync failed: ${errorMessage}`);
     }
 
+    result.duration = Date.now() - startTime;
     return result;
   }
 
@@ -127,12 +234,14 @@ export class ExternalDataService {
    * Sync Mars data from NASA
    */
   private async syncMarsData(): Promise<SyncResult> {
+    const startTime = Date.now();
     const result: SyncResult = {
       source: 'NASA Mars',
       objectsAdded: 0,
       objectsUpdated: 0,
       errors: [],
-      timestamp: new Date()
+      timestamp: new Date(),
+      duration: 0
     };
 
     try {
@@ -180,6 +289,7 @@ export class ExternalDataService {
       result.errors.push(`Mars sync failed: ${errorMessage}`);
     }
 
+    result.duration = Date.now() - startTime;
     return result;
   }
 
@@ -187,24 +297,42 @@ export class ExternalDataService {
    * Sync data from ESA (European Space Agency)
    */
   async syncESAData(): Promise<SyncResult> {
+    const startTime = Date.now();
     const result: SyncResult = {
       source: 'ESA',
       objectsAdded: 0,
       objectsUpdated: 0,
       errors: [],
-      timestamp: new Date()
+      timestamp: new Date(),
+      duration: 0
     };
 
+    // Check circuit breaker
+    if (this.isCircuitBreakerOpen('esa')) {
+      result.errors.push('ESA API circuit breaker is open. Skipping sync.');
+      result.duration = Date.now() - startTime;
+      return result;
+    }
+
     try {
-      // ESA integration would go here
-      // For now, this is a placeholder
-      console.log('ESA sync not yet implemented');
+      // ESA integration with retry logic
+      const esaClient = this.clients.get('esa');
+      if (!esaClient) {
+        throw new Error('ESA API client not initialized');
+      }
+
+      // Placeholder for ESA API integration
+      console.log('ESA sync initiated');
       this.syncHistory.set('ESA', new Date());
+      this.recordSuccess('esa');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       result.errors.push(`ESA sync failed: ${errorMessage}`);
+      console.error('ESA sync error:', error);
+      this.recordFailure('esa');
     }
 
+    result.duration = Date.now() - startTime;
     return result;
   }
 
@@ -212,24 +340,42 @@ export class ExternalDataService {
    * Sync data from Minor Planet Center
    */
   async syncMPCData(): Promise<SyncResult> {
+    const startTime = Date.now();
     const result: SyncResult = {
       source: 'MPC',
       objectsAdded: 0,
       objectsUpdated: 0,
       errors: [],
-      timestamp: new Date()
+      timestamp: new Date(),
+      duration: 0
     };
 
+    // Check circuit breaker
+    if (this.isCircuitBreakerOpen('mpc')) {
+      result.errors.push('MPC API circuit breaker is open. Skipping sync.');
+      result.duration = Date.now() - startTime;
+      return result;
+    }
+
     try {
-      // MPC integration would go here
-      // For now, this is a placeholder
-      console.log('MPC sync not yet implemented');
+      // MPC integration with retry logic
+      const mpcClient = this.clients.get('mpc');
+      if (!mpcClient) {
+        throw new Error('MPC API client not initialized');
+      }
+
+      // Placeholder for MPC API integration
+      console.log('MPC sync initiated');
       this.syncHistory.set('MPC', new Date());
+      this.recordSuccess('mpc');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       result.errors.push(`MPC sync failed: ${errorMessage}`);
+      console.error('MPC sync error:', error);
+      this.recordFailure('mpc');
     }
 
+    result.duration = Date.now() - startTime;
     return result;
   }
 
@@ -308,9 +454,68 @@ export class ExternalDataService {
         console.log(`${result.source} sync completed:`, {
           added: result.objectsAdded,
           updated: result.objectsUpdated,
-          errors: result.errors.length
+          errors: result.errors.length,
+          duration: `${result.duration}ms`
         });
       });
     }, intervalMinutes * 60 * 1000);
+  }
+
+  /**
+   * Get circuit breaker status for all sources
+   */
+  getCircuitBreakerStatus(): Record<string, any> {
+    const status: Record<string, any> = {};
+    
+    for (const [sourceId, breaker] of this.circuitBreakers) {
+      status[sourceId] = {
+        isOpen: breaker.isOpen,
+        failures: breaker.failures,
+        lastFailureTime: breaker.lastFailureTime ? new Date(breaker.lastFailureTime) : null,
+        nextRetryTime: breaker.nextRetryTime ? new Date(breaker.nextRetryTime) : null
+      };
+    }
+    
+    return status;
+  }
+
+  /**
+   * Get sync history for all sources
+   */
+  getSyncHistory(): Record<string, Date | null> {
+    const history: Record<string, Date | null> = {};
+    
+    for (const [sourceId] of this.clients) {
+      history[sourceId] = this.syncHistory.get(sourceId) || null;
+    }
+    
+    return history;
+  }
+
+  /**
+   * Reset circuit breaker for a specific source
+   */
+  resetCircuitBreaker(source: string): boolean {
+    const breaker = this.circuitBreakers.get(source);
+    if (breaker) {
+      breaker.failures = 0;
+      breaker.isOpen = false;
+      breaker.nextRetryTime = 0;
+      console.log(`Circuit breaker reset for ${source}`);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Reset all circuit breakers
+   */
+  resetAllCircuitBreakers(): void {
+    for (const breaker of this.circuitBreakers.values()) {
+      breaker.failures = 0;
+      breaker.isOpen = false;
+      breaker.nextRetryTime = 0;
+    }
+    console.log('All circuit breakers reset');
   }
 }

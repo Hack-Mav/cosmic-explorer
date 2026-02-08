@@ -187,14 +187,30 @@ export class DataSyncScheduler {
       
       console.error(errorMsg);
       
-      // Implement retry logic
-      if (job.errorCount <= job.maxRetries) {
-        console.log(`Retrying job '${job.name}' in ${Math.pow(2, job.errorCount)} minutes...`);
-        setTimeout(() => this.executeJob(jobId), Math.pow(2, job.errorCount) * 60000);
-      } else {
-        console.error(`Job '${job.name}' exceeded max retries. Disabling job.`);
+      // Check if this is a configuration error (HTTP 4xx) that shouldn't be retried
+      const errorObj = error as any;
+      const isConfigError = errorObj.message?.includes('400') || 
+                           errorObj.message?.includes('404') || 
+                           errorObj.message?.includes('401') || 
+                           errorObj.message?.includes('403') ||
+                           errorObj.message?.includes('Invalid parameters') ||
+                           errorObj.message?.includes('API error');
+      
+      // Implement retry logic with better error handling
+      if (isConfigError) {
+        console.error(`Configuration error detected for job '${job.name}'. Disabling job to prevent retry loops.`);
         job.enabled = false;
         this.disableJob(jobId);
+        result.success = false;
+      } else if (job.errorCount <= job.maxRetries) {
+        const retryDelay = Math.min(Math.pow(2, job.errorCount) * 60000, 1800000); // Max 30 minutes
+        console.log(`Retrying job '${job.name}' in ${retryDelay / 60000} minutes... (Attempt ${job.errorCount}/${job.maxRetries})`);
+        setTimeout(() => this.executeJob(jobId), retryDelay);
+      } else {
+        console.error(`Job '${job.name}' exceeded max retries (${job.maxRetries}). Disabling job.`);
+        job.enabled = false;
+        this.disableJob(jobId);
+        result.success = false;
       }
     }
     
